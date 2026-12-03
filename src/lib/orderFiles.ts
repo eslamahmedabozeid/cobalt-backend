@@ -106,6 +106,20 @@ export function collectFileRefsFromAnswers(answers: unknown): Array<UploadedFile
       });
       continue;
     }
+    // Nested print_items[].content_file / dieline_file uploads
+    if (fieldId === 'print_items') {
+      value.forEach((item, idx) => {
+        if (!item || typeof item !== 'object') return;
+        const rec = item as { content_file?: unknown; dieline_file?: unknown };
+        if (Array.isArray(rec.content_file)) {
+          for (const f of rec.content_file) pushRef(`print_items[${idx}].content_file`, f);
+        }
+        if (Array.isArray(rec.dieline_file)) {
+          for (const f of rec.dieline_file) pushRef(`print_items[${idx}].dieline_file`, f);
+        }
+      });
+      continue;
+    }
     for (const item of value) pushRef(fieldId, item);
   }
   return out;

@@ -158,6 +158,20 @@ export const WRITE_PATH_REQUIRED_BRIEF_IDS = [
   'target_audience',
 ] as const;
 
+export const OPTIONAL_BRIEF_COLLAPSIBLE_IDS = [
+  'company_overview',
+  'offerings',
+  'vision',
+  'mission',
+  'values',
+  'differentiators',
+  'portfolio_summary',
+  'clients_partners',
+  'certifications',
+  'profile_goal',
+  'target_audience',
+] as const;
+
 export function buildContentDeliveryMeta(
   answers: Record<string, unknown>
 ): {
@@ -221,7 +235,15 @@ export function normalizeCompanyProfileAnswers(
   delete out.express_fee_sar;
   delete out.express_fee;
   delete out.expressFeeSAR;
-  delete out.__expressQuote;
+  const trustedExpress = out.__expressQuote;
+  const hasApprovedExpress =
+    trustedExpress &&
+    typeof trustedExpress === 'object' &&
+    !Array.isArray(trustedExpress) &&
+    String((trustedExpress as Record<string, unknown>).status || '') === 'approved';
+  if (!hasApprovedExpress) {
+    delete out.__expressQuote;
+  }
 
   if (language === 'both') {
     out.content_preparation_one = '';
@@ -1030,7 +1052,7 @@ export const COMPANY_PROFILE_FORM_V11 = {
         {
           id: 'review_ack',
           type: 'yesno',
-          label: 'أقرّ بأن المبلغ المعروض «يبدأ من»',
+          label: 'أقرّ بأن المبلغ المعروض «الاجمالي» وفق الخيارات المحددة',
           outputKey: 'إقرار أن السعر يبدأ من',
           required: true,
         },

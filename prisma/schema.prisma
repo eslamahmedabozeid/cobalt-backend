@@ -325,6 +325,17 @@ model PortfolioItem {
   active       Boolean @default(true)
 }
 
+// Homepage stacked showcase - card click opens linkUrl (no modal).
+model WorkShowcaseItem {
+  id           String  @id
+  title        String
+  categoryName String  @default("")
+  image        String
+  linkUrl      String
+  sortOrder    Int     @default(0)
+  active       Boolean @default(true)
+}
+
 model Testimonial {
   id        String  @id
   author    String

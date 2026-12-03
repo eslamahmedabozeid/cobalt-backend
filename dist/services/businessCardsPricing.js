@@ -53,7 +53,14 @@ function parseBusinessCardsPricingConfig(raw) {
 }
 function normalizeBusinessCardsAnswers(answers) {
     const out = { ...answers };
-    delete out.__expressQuote;
+    const trustedExpress = out.__expressQuote;
+    const hasApprovedExpress = trustedExpress &&
+        typeof trustedExpress === 'object' &&
+        !Array.isArray(trustedExpress) &&
+        String(trustedExpress.status || '') === 'approved';
+    if (!hasApprovedExpress) {
+        delete out.__expressQuote;
+    }
     const people = asInt(out.number_of_people);
     if (people != null && people < 1)
         out.number_of_people = '1';
@@ -66,7 +73,8 @@ function normalizeBusinessCardsAnswers(answers) {
     if (String(out.print_ready || '') !== 'yes') {
         out.print_specs = '';
     }
-    if (String(out.delivery_speed || '') === 'rush') {
+    // Keep rush only when an approved calculator quote is attached
+    if (String(out.delivery_speed || '') === 'rush' && !hasApprovedExpress) {
         out.delivery_speed = 'standard';
     }
     return out;

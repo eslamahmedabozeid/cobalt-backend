@@ -9,6 +9,9 @@ exports.isMeaningfulText = isMeaningfulText;
 exports.validateQuestionnaireAnswers = validateQuestionnaireAnswers;
 const companyProfilePricing_1 = require("./companyProfilePricing");
 const businessCardsPricing_1 = require("./businessCardsPricing");
+const printDesignPricing_1 = require("./printDesignPricing");
+const logoDesignPricing_1 = require("./logoDesignPricing");
+const visualIdentityPricing_1 = require("./visualIdentityPricing");
 function isUploadedFileRef(value) {
     return (!!value &&
         typeof value === 'object' &&
@@ -40,8 +43,14 @@ function isEmpty(field, value) {
     if (field.type === 'file') {
         return !Array.isArray(value) || value.filter(isUploadedFileRef).length === 0;
     }
-    if (field.type === 'people_list') {
+    if (field.type === 'people_list' || field.type === 'print_items') {
         return !Array.isArray(value) || value.length === 0;
+    }
+    if (field.type === 'print_items_content' ||
+        field.type === 'print_terms' ||
+        field.type === 'logo_terms' ||
+        field.type === 'visual_identity_terms') {
+        return false;
     }
     if (field.type === 'multichip') {
         return !Array.isArray(value) || value.length === 0;
@@ -209,8 +218,14 @@ function validateFieldType(field, value) {
             }
             break;
         case 'people_list':
+        case 'print_items':
             if (!Array.isArray(value))
                 return `قيمة غير صالحة للحقل: ${field.label}`;
+            break;
+        case 'print_items_content':
+        case 'print_terms':
+        case 'logo_terms':
+        case 'visual_identity_terms':
             break;
         case 'text':
         case 'textarea':
@@ -250,9 +265,25 @@ function validateVisibleField(field, value, values) {
         }
         return null;
     }
-    if (field.id === 'sides_note' || field.id === 'print_disclaimer') {
+    if (field.id === 'sides_note' ||
+        field.id === 'print_disclaimer' ||
+        field.id === 'rush_note_banner' ||
+        field.id === 'deliverables_banner' ||
+        field.id === 'included_apps_banner' ||
+        field.id === 'addons_intro_banner' ||
+        field.id === 'usage_channels_note_banner') {
         return null;
     }
+    if (field.id === 'identity_files') {
+        if (String(values.has_visual_identity || '') !== 'yes')
+            return null;
+        const later = String(values.identity_later || '') === 'yes';
+        if (empty)
+            return later ? null : `${MSG.required}: ${field.label}`;
+        return null;
+    }
+    if (field.id === 'identity_later')
+        return null;
     if (field.id === 'final_copy_file') {
         if (contentFlow === 'ready' || contentFlow === 'rewrite') {
             const later = String(values.content_file_later || '') === 'yes';
@@ -290,6 +321,27 @@ function validateVisibleField(field, value, values) {
         const err = (0, businessCardsPricing_1.validateBusinessCardsPeople)(values);
         return err;
     }
+    if (field.type === 'print_items') {
+        return (0, printDesignPricing_1.validatePrintItemsConfig)(values);
+    }
+    if (field.type === 'print_items_content') {
+        return (0, printDesignPricing_1.validatePrintDesignItems)(values);
+    }
+    if (field.type === 'print_terms' ||
+        field.type === 'logo_terms' ||
+        field.type === 'visual_identity_terms') {
+        return null;
+    }
+    if (field.id === 'existing_logo_file') {
+        if (String(values.has_existing_logo || '') !== 'yes')
+            return null;
+        const later = String(values.existing_logo_later || '') === 'yes';
+        if (empty)
+            return later ? null : `${MSG.required}: ${field.label}`;
+        return null;
+    }
+    if (field.id === 'existing_logo_later')
+        return null;
     if (isContactDetailsField(field)) {
         if (empty)
             return field.required ? `${MSG.required}: ${field.label}` : null;
@@ -339,8 +391,14 @@ function validateQuestionnaireAnswers(schemaJson, answers) {
         return { valid: false, message: 'إجابات الاستبيان مطلوبة' };
     }
     const values = answers;
+    let hasLogoTerms = false;
+    let hasViTerms = false;
     for (const section of schemaJson.sections) {
         for (const field of section.fields) {
+            if (field.type === 'logo_terms' || field.id === 'concept_package')
+                hasLogoTerms = true;
+            if (field.type === 'visual_identity_terms' || field.id === 'logo_status')
+                hasViTerms = true;
             if (!isFieldVisible(field, values))
                 continue;
             const err = validateVisibleField(field, values[field.id], values);
@@ -348,6 +406,16 @@ function validateQuestionnaireAnswers(schemaJson, answers) {
                 return { valid: false, message: err, fieldId: field.id };
             }
         }
+    }
+    if (hasLogoTerms) {
+        const logoErr = (0, logoDesignPricing_1.validateLogoDesignAnswers)(values);
+        if (logoErr)
+            return { valid: false, message: logoErr };
+    }
+    if (hasViTerms) {
+        const viErr = (0, visualIdentityPricing_1.validateVisualIdentityAnswers)(values);
+        if (viErr)
+            return { valid: false, message: viErr };
     }
     return { valid: true };
 }

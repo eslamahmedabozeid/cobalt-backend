@@ -295,6 +295,7 @@ exports.adminCmsRouter.post('/media', auth_1.requireAdmin, (req, res, next) => {
         'bundles',
         'hero-slides',
         'portfolio',
+        'works-showcase',
         'testimonials',
         'settings',
         'homepage',

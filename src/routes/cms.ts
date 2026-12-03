@@ -338,6 +338,7 @@ adminCmsRouter.post('/media', requireAdmin, (req: AuthRequest, res, next) => {
     'bundles',
     'hero-slides',
     'portfolio',
+    'works-showcase',
     'testimonials',
     'settings',
     'homepage',

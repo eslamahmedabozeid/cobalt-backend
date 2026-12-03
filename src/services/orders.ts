@@ -4,6 +4,21 @@ import { isMeaningfulText, validateQuestionnaireAnswers } from './questionnaire'
 import { collectFileRefsFromAnswers, linkOrderFiles } from '../lib/orderFiles';
 import { buildContentDeliveryMeta } from './companyProfilePricing';
 import { buildBusinessCardsDeliveryMeta } from './businessCardsPricing';
+import {
+  buildPrintDesignDeliveryMeta,
+  buildPrintDesignTermsSnapshot,
+  computePrintDesignQuote,
+} from './printDesignPricing';
+import {
+  buildLogoDesignDeliveryMeta,
+  buildLogoDesignTermsSnapshot,
+  computeLogoDesignQuote,
+} from './logoDesignPricing';
+import {
+  buildVisualIdentityDeliveryMeta,
+  buildVisualIdentityTermsSnapshot,
+  computeVisualIdentityQuote,
+} from './visualIdentityPricing';
 
 function orderNumber() {
   const d = new Date();
@@ -222,6 +237,119 @@ export async function createOrder(body: CreateOrderBody) {
                           };
                     })()
                   : {}),
+                ...(line.serviceId === 'print-design' && raw.answers
+                  ? (() => {
+                      const answers = raw.answers as Record<string, unknown>;
+                      const meta = buildPrintDesignDeliveryMeta(answers);
+                      const quote = computePrintDesignQuote(answers);
+                      const terms =
+                        quote.ok
+                          ? buildPrintDesignTermsSnapshot(answers, quote)
+                          : answers.__printTermsSnapshot || null;
+                      return {
+                        ...(meta
+                          ? {
+                              __contentDelivery: meta,
+                              content_delivery_status: meta.status,
+                            }
+                          : {
+                              __contentDelivery: {
+                                status: 'received',
+                                productionEligible: true,
+                                productionStartedAt: null,
+                                note: 'ملفات ومحتوى المطبوعات مكتملة أو لا توجد عناصر مؤجلة',
+                                updatedAt: new Date().toISOString(),
+                              },
+                              content_delivery_status: 'received',
+                            }),
+                        ...(terms
+                          ? {
+                              __printTerms: {
+                                ...terms,
+                                consentedAt: new Date().toISOString(),
+                                termsAck: String(answers.terms_ack || ''),
+                              },
+                            }
+                          : {}),
+                      };
+                    })()
+                  : {}),
+                ...(line.serviceId === 'logo-design' && raw.answers
+                  ? (() => {
+                      const answers = raw.answers as Record<string, unknown>;
+                      const meta = buildLogoDesignDeliveryMeta(answers);
+                      const quote = computeLogoDesignQuote(answers);
+                      const terms =
+                        quote.ok
+                          ? buildLogoDesignTermsSnapshot(answers, quote)
+                          : answers.__logoTermsSnapshot || null;
+                      return {
+                        ...(meta
+                          ? {
+                              __contentDelivery: meta,
+                              content_delivery_status: meta.status,
+                            }
+                          : {
+                              __contentDelivery: {
+                                status: 'received',
+                                productionEligible: true,
+                                productionStartedAt: null,
+                                note: 'بيانات وملفات الشعار مكتملة أو لا توجد عناصر مؤجلة',
+                                updatedAt: new Date().toISOString(),
+                              },
+                              content_delivery_status: 'received',
+                            }),
+                        ...(terms
+                          ? {
+                              __logoTerms: {
+                                ...terms,
+                                consentedAt: new Date().toISOString(),
+                                termsAck: String(answers.terms_ack || ''),
+                              },
+                            }
+                          : {}),
+                      };
+                    })()
+                  : {}),
+                ...(line.serviceId === 'visual-identity' && raw.answers
+                  ? (() => {
+                      const answers = raw.answers as Record<string, unknown>;
+                      const meta = buildVisualIdentityDeliveryMeta(answers);
+                      const quote = computeVisualIdentityQuote(answers);
+                      const terms =
+                        quote.ok
+                          ? buildVisualIdentityTermsSnapshot(answers, quote)
+                          : answers.__visualIdentityTermsSnapshot || null;
+                      return {
+                        ...(meta
+                          ? {
+                              __contentDelivery: meta,
+                              content_delivery_status: meta.status,
+                              asset_status: meta.assetStatus,
+                            }
+                          : {
+                              __contentDelivery: {
+                                status: 'received',
+                                productionEligible: true,
+                                productionStartedAt: null,
+                                note: 'بيانات وملفات الهوية مكتملة أو لا توجد عناصر مؤجلة',
+                                updatedAt: new Date().toISOString(),
+                              },
+                              content_delivery_status: 'received',
+                              asset_status: 'complete',
+                            }),
+                        ...(terms
+                          ? {
+                              __visualIdentityTerms: {
+                                ...terms,
+                                consentedAt: new Date().toISOString(),
+                                termsAck: String(answers.terms_ack || ''),
+                              },
+                            }
+                          : {}),
+                      };
+                    })()
+                  : {}),
                 ...(line.pricingBreakdown
                   ? {
                       __pricing: {
@@ -250,8 +378,40 @@ export async function createOrder(body: CreateOrderBody) {
                           'numberOfPeople' in line.pricingBreakdown
                             ? line.pricingBreakdown.numberOfPeople
                             : undefined,
+                        itemCount:
+                          'itemCount' in line.pricingBreakdown
+                            ? line.pricingBreakdown.itemCount
+                            : undefined,
+                        itemSummaries:
+                          'itemSummaries' in line.pricingBreakdown
+                            ? line.pricingBreakdown.itemSummaries
+                            : undefined,
+                        packageId:
+                          'packageId' in line.pricingBreakdown
+                            ? line.pricingBreakdown.packageId
+                            : undefined,
+                        concepts:
+                          'concepts' in line.pricingBreakdown
+                            ? line.pricingBreakdown.concepts
+                            : undefined,
+                        includedRevisions:
+                          'includedRevisions' in line.pricingBreakdown
+                            ? line.pricingBreakdown.includedRevisions
+                            : undefined,
+                        logoStatus:
+                          'logoStatus' in line.pricingBreakdown
+                            ? line.pricingBreakdown.logoStatus
+                            : undefined,
+                        selectedAddonIds:
+                          'selectedAddonIds' in line.pricingBreakdown
+                            ? line.pricingBreakdown.selectedAddonIds
+                            : undefined,
+                        assetStatus:
+                          'assetStatus' in line.pricingBreakdown
+                            ? line.pricingBreakdown.assetStatus
+                            : undefined,
                         pretaxTotalSAR: line.pricingBreakdown.pretaxTotalSAR,
-                        note: isPrelim ? 'يبدأ من' : undefined,
+                        note: isPrelim ? 'الاجمالي' : undefined,
                         lines: line.pricingBreakdown.lines,
                       },
                     }

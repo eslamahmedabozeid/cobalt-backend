@@ -7,7 +7,12 @@ const orders_1 = require("../services/orders");
 const pricing_1 = require("../services/pricing");
 const companyProfilePricing_1 = require("../services/companyProfilePricing");
 const businessCardsPricing_1 = require("../services/businessCardsPricing");
+const printDesignPricing_1 = require("../services/printDesignPricing");
+const logoDesignPricing_1 = require("../services/logoDesignPricing");
+const visualIdentityPricing_1 = require("../services/visualIdentityPricing");
 const orderFiles_1 = require("../lib/orderFiles");
+const expressEstimate_1 = require("../services/expressEstimate");
+const geo_1 = require("../lib/geo");
 const router = (0, express_1.Router)();
 function parseJsonField(value, fallback) {
     if (value == null || value === '')
@@ -57,9 +62,15 @@ router.get('/services', async (_req, res) => {
             ? (0, companyProfilePricing_1.parsePricingConfig)(parseJsonField(s.pricingConfigJson, null))
             : s.id === businessCardsPricing_1.BUSINESS_CARDS_SERVICE_ID
                 ? (0, businessCardsPricing_1.parseBusinessCardsPricingConfig)(parseJsonField(s.pricingConfigJson, null))
-                : s.pricingConfigJson
-                    ? parseJsonField(s.pricingConfigJson, null)
-                    : null;
+                : s.id === printDesignPricing_1.PRINT_DESIGN_SERVICE_ID
+                    ? (0, printDesignPricing_1.parsePrintDesignPricingConfig)(parseJsonField(s.pricingConfigJson, null))
+                    : s.id === logoDesignPricing_1.LOGO_DESIGN_SERVICE_ID
+                        ? (0, logoDesignPricing_1.parseLogoDesignPricingConfig)(parseJsonField(s.pricingConfigJson, null))
+                        : s.id === visualIdentityPricing_1.VISUAL_IDENTITY_SERVICE_ID
+                            ? (0, visualIdentityPricing_1.parseVisualIdentityPricingConfig)(parseJsonField(s.pricingConfigJson, null))
+                            : s.pricingConfigJson
+                                ? parseJsonField(s.pricingConfigJson, null)
+                                : null;
         return {
             ...s,
             pricingConfigJson: undefined,
@@ -86,9 +97,15 @@ router.get('/services/:slug', async (req, res) => {
         ? (0, companyProfilePricing_1.parsePricingConfig)(parseJsonField(service.pricingConfigJson, null))
         : service.id === businessCardsPricing_1.BUSINESS_CARDS_SERVICE_ID
             ? (0, businessCardsPricing_1.parseBusinessCardsPricingConfig)(parseJsonField(service.pricingConfigJson, null))
-            : service.pricingConfigJson
-                ? parseJsonField(service.pricingConfigJson, null)
-                : null;
+            : service.id === printDesignPricing_1.PRINT_DESIGN_SERVICE_ID
+                ? (0, printDesignPricing_1.parsePrintDesignPricingConfig)(parseJsonField(service.pricingConfigJson, null))
+                : service.id === logoDesignPricing_1.LOGO_DESIGN_SERVICE_ID
+                    ? (0, logoDesignPricing_1.parseLogoDesignPricingConfig)(parseJsonField(service.pricingConfigJson, null))
+                    : service.id === visualIdentityPricing_1.VISUAL_IDENTITY_SERVICE_ID
+                        ? (0, visualIdentityPricing_1.parseVisualIdentityPricingConfig)(parseJsonField(service.pricingConfigJson, null))
+                        : service.pricingConfigJson
+                            ? parseJsonField(service.pricingConfigJson, null)
+                            : null;
     return (0, response_1.ok)(res, {
         ...service,
         pricingConfigJson: undefined,
@@ -111,6 +128,54 @@ router.get('/calculator', async (_req, res) => {
     if (!calc)
         return (0, response_1.fail)(res, 'Calculator config missing', 404);
     return (0, response_1.ok)(res, calc);
+});
+router.get('/express', async (_req, res) => {
+    try {
+        const meta = await (0, expressEstimate_1.getExpressMeta)();
+        return (0, response_1.ok)(res, meta);
+    }
+    catch (e) {
+        return (0, response_1.fail)(res, e instanceof Error ? e.message : 'Express meta failed', 500);
+    }
+});
+router.post('/express/estimate', async (req, res) => {
+    try {
+        const body = req.body || {};
+        const serviceId = String(body.serviceId || '');
+        const tier = String(body.tier || 'normal');
+        const allowed = [
+            'company-profile',
+            'logo-design',
+            'visual-identity',
+            'business-cards',
+            'print-design',
+        ];
+        if (!allowed.includes(serviceId)) {
+            return (0, response_1.fail)(res, 'خدمة غير مدعومة في حاسبة التسليم المستعجل', 400, undefined, 'INVALID_SERVICE');
+        }
+        if (!['normal', 'fast', 'very_fast'].includes(tier)) {
+            return (0, response_1.fail)(res, 'خيار تسليم غير صالح', 400, undefined, 'INVALID_TIER');
+        }
+        if ((serviceId === 'logo-design' || serviceId === 'visual-identity') &&
+            tier === 'very_fast') {
+            return (0, response_1.fail)(res, 'تتوفر لهذه الخدمة خيارات التسليم العادي والسريع فقط.', 400, undefined, 'NO_VERY_FAST_LOGO_IDENTITY');
+        }
+        const result = await (0, expressEstimate_1.estimateExpressDelivery)({
+            serviceId,
+            tier,
+            pageTier: body.pageTier,
+            logoPackageId: body.logoPackageId,
+            logoStatus: body.logoStatus,
+            viAddonCount: body.viAddonCount,
+            viExpandedGuide: Boolean(body.viExpandedGuide),
+            printType: body.printType,
+            printContentWork: Boolean(body.printContentWork),
+        });
+        return (0, response_1.ok)(res, result);
+    }
+    catch (e) {
+        return (0, response_1.fail)(res, e instanceof Error ? e.message : 'Express estimate failed', 400);
+    }
 });
 router.get('/coupons/validate', async (req, res) => {
     const code = String(req.query.code || '');
@@ -144,6 +209,13 @@ router.get('/portfolio', async (_req, res) => {
     });
     return (0, response_1.ok)(res, items.map((i) => ({ ...i, features: parseJsonField(i.features, []) })));
 });
+router.get('/works-showcase', async (_req, res) => {
+    const items = await prisma_1.prisma.workShowcaseItem.findMany({
+        where: { active: true },
+        orderBy: { sortOrder: 'asc' },
+    });
+    return (0, response_1.ok)(res, items);
+});
 router.get('/testimonials', async (_req, res) => {
     const items = await prisma_1.prisma.testimonial.findMany({
         where: { active: true },
@@ -173,6 +245,11 @@ router.get('/currencies', async (_req, res) => {
         orderBy: { code: 'asc' },
     });
     return (0, response_1.ok)(res, currencies);
+});
+/** Visitor country → default currency (EG → EGP, else SAR) + locale flags. */
+router.get('/geo', async (req, res) => {
+    const geo = await (0, geo_1.resolveGeo)(req);
+    return (0, response_1.ok)(res, geo);
 });
 router.post('/pricing/estimate', async (req, res) => {
     try {

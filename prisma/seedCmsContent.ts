@@ -38,6 +38,12 @@ export const CONTENT_SECTIONS = [
     desc: 'تجمعات خدمات متكاملة توفر لك حضوراً تسويقياً ورقماً متكاملاً وتوفر حتى 35% من التكلفة.',
   },
   {
+    id: 'works-showcase',
+    tag: '🖼️ معرض الأعمال',
+    title: 'نماذج رقمية نفخر بإنجازها',
+    desc: 'تصفح الأعمال ببطاقة واحدة في المقدمة — اضغط السهم لفتح رابط المشروع.',
+  },
+  {
     id: 'portfolio',
     tag: '🖼️ معرض النماذج والأعمال',
     title: 'نماذج رقمية نفخر بإنجازها',
@@ -57,9 +63,9 @@ export const CONTENT_SECTIONS = [
   },
   {
     id: 'calculator',
-    tag: '🧮 حاسبة ميزانية المشروعات',
-    title: 'احسب تكلفة مشروعك الرقمي فوراً',
-    desc: 'اختر نوع الخدمة وسرعة التسليم لحساب التكلفة التقديرية بدقة وإضافتها للسلة بنقرة واحدة.',
+    tag: 'خدمة التسليم المستعجل',
+    title: 'محتاج تصميمك في وقت أسرع؟',
+    desc: 'اختار الخدمة اللي تحتاجها، وحدد تفاصيل طلبك، وشوف مواعيد التسليم السريع المتاحة وتكلفتها بوضوح قبل إتمام الطلب. فريق كوبالت يتولى التنفيذ بجودة احترافية، حتى لما يكون وقتك ضيق.',
   },
   {
     id: 'catalog',
@@ -176,10 +182,11 @@ export const INQUIRIES_CTA = {
 export const NAV_ITEMS = [
   { id: 'nav-1', href: '/', label: 'الرئيسية', mobileLabel: '🏠 الرئيسية', sortOrder: 1 },
   { id: 'nav-2', href: '/services', label: 'الخدمات', mobileLabel: '🛍️ الخدمات الرقمية', sortOrder: 2 },
-  { id: 'nav-3', href: '/#calculatorSection', label: 'حاسبة الأسعار', mobileLabel: '🧮 حاسبة التكلفة المباشرة', sortOrder: 3 },
+  { id: 'nav-3', href: '/#calculatorSection', label: 'حاسبة التسليم المستعجل', mobileLabel: '⚡ حاسبة التسليم المستعجل', sortOrder: 3 },
   { id: 'nav-4', href: '/#bundlesSection', label: 'الباقات', mobileLabel: '💎 الباقات المتكاملة', sortOrder: 4 },
-  { id: 'nav-5', href: '/#portfolioSection', label: 'معرض الأعمال', mobileLabel: '🎨 معرض أعمالنا', sortOrder: 5 },
+  { id: 'nav-5', href: '/#worksShowcaseSection', label: 'معرض الأعمال', mobileLabel: '🎨 معرض أعمالنا', sortOrder: 5 },
   { id: 'nav-6', href: '/#reviewsSection', label: 'الآراء والتقييمات', mobileLabel: '⭐ آراء العملاء والتقييمات', sortOrder: 6 },
+  { id: 'nav-7', href: '/faq', label: 'الأسئلة الشائعة', mobileLabel: '❓ الأسئلة الشائعة', sortOrder: 7 },
 ];
 
 export const TOP_BAR = {
@@ -193,10 +200,10 @@ export const TOP_BAR = {
 export const FOOTER_LINKS = [
   { id: 'fl-1', href: '/', label: 'الرئيسية', sortOrder: 1 },
   { id: 'fl-2', href: '/#catalogSection', label: 'جميع الخدمات', sortOrder: 2 },
-  { id: 'fl-3', href: '/#calculatorSection', label: 'حاسبة التكلفة المباشرة', sortOrder: 3 },
+  { id: 'fl-3', href: '/#calculatorSection', label: 'حاسبة التسليم المستعجل', sortOrder: 3 },
   { id: 'fl-4', href: '/#bundlesSection', label: 'الباقات الترويجية', sortOrder: 4 },
-  { id: 'fl-5', href: '/#portfolioSection', label: 'معرض الأعمال', sortOrder: 5 },
-  { id: 'fl-6', href: '/#faqSection', label: 'الأسئلة الشائعة', sortOrder: 6 },
+  { id: 'fl-5', href: '/#worksShowcaseSection', label: 'معرض الأعمال', sortOrder: 5 },
+  { id: 'fl-6', href: '/faq', label: 'الأسئلة الشائعة', sortOrder: 6 },
 ];
 
 export const CATEGORIES = [

@@ -9,6 +9,12 @@ import {
   WRITE_PATH_REQUIRED_BRIEF_IDS,
 } from './companyProfilePricing';
 import { validateBusinessCardsPeople } from './businessCardsPricing';
+import {
+  validatePrintDesignItems,
+  validatePrintItemsConfig,
+} from './printDesignPricing';
+import { validateLogoDesignAnswers } from './logoDesignPricing';
+import { validateVisualIdentityAnswers } from './visualIdentityPricing';
 
 export type UploadedFileRef = {
   id: string;
@@ -75,8 +81,16 @@ function isEmpty(field: FormFieldDef, value: FormValues[string] | undefined): bo
   if (field.type === 'file') {
     return !Array.isArray(value) || value.filter(isUploadedFileRef).length === 0;
   }
-  if (field.type === 'people_list') {
+  if (field.type === 'people_list' || field.type === 'print_items') {
     return !Array.isArray(value) || value.length === 0;
+  }
+  if (
+    field.type === 'print_items_content' ||
+    field.type === 'print_terms' ||
+    field.type === 'logo_terms' ||
+    field.type === 'visual_identity_terms'
+  ) {
+    return false;
   }
   if (field.type === 'multichip') {
     return !Array.isArray(value) || value.length === 0;
@@ -248,7 +262,13 @@ function validateFieldType(field: FormFieldDef, value: FormValues[string] | unde
       }
       break;
     case 'people_list':
+    case 'print_items':
       if (!Array.isArray(value)) return `قيمة غير صالحة للحقل: ${field.label}`;
+      break;
+    case 'print_items_content':
+    case 'print_terms':
+    case 'logo_terms':
+    case 'visual_identity_terms':
       break;
     case 'text':
     case 'textarea':
@@ -291,9 +311,25 @@ function validateVisibleField(
     return null;
   }
 
-  if (field.id === 'sides_note' || field.id === 'print_disclaimer') {
+  if (
+    field.id === 'sides_note' ||
+    field.id === 'print_disclaimer' ||
+    field.id === 'rush_note_banner' ||
+    field.id === 'deliverables_banner' ||
+    field.id === 'included_apps_banner' ||
+    field.id === 'addons_intro_banner' ||
+    field.id === 'usage_channels_note_banner'
+  ) {
     return null;
   }
+
+  if (field.id === 'identity_files') {
+    if (String(values.has_visual_identity || '') !== 'yes') return null;
+    const later = String(values.identity_later || '') === 'yes';
+    if (empty) return later ? null : `${MSG.required}: ${field.label}`;
+    return null;
+  }
+  if (field.id === 'identity_later') return null;
 
   if (field.id === 'final_copy_file') {
     if (contentFlow === 'ready' || contentFlow === 'rewrite') {
@@ -332,6 +368,27 @@ function validateVisibleField(
     const err = validateBusinessCardsPeople(values as Record<string, unknown>);
     return err;
   }
+  if (field.type === 'print_items') {
+    return validatePrintItemsConfig(values as Record<string, unknown>);
+  }
+  if (field.type === 'print_items_content') {
+    return validatePrintDesignItems(values as Record<string, unknown>);
+  }
+  if (
+    field.type === 'print_terms' ||
+    field.type === 'logo_terms' ||
+    field.type === 'visual_identity_terms'
+  ) {
+    return null;
+  }
+
+  if (field.id === 'existing_logo_file') {
+    if (String(values.has_existing_logo || '') !== 'yes') return null;
+    const later = String(values.existing_logo_later || '') === 'yes';
+    if (empty) return later ? null : `${MSG.required}: ${field.label}`;
+    return null;
+  }
+  if (field.id === 'existing_logo_later') return null;
 
   if (isContactDetailsField(field)) {
     if (empty) return field.required ? `${MSG.required}: ${field.label}` : null;
@@ -395,8 +452,12 @@ export function validateQuestionnaireAnswers(
 
   const values = answers as FormValues;
 
+  let hasLogoTerms = false;
+  let hasViTerms = false;
   for (const section of schemaJson.sections) {
     for (const field of section.fields) {
+      if (field.type === 'logo_terms' || field.id === 'concept_package') hasLogoTerms = true;
+      if (field.type === 'visual_identity_terms' || field.id === 'logo_status') hasViTerms = true;
       if (!isFieldVisible(field, values)) continue;
 
       const err = validateVisibleField(field, values[field.id], values);
@@ -404,6 +465,15 @@ export function validateQuestionnaireAnswers(
         return { valid: false, message: err, fieldId: field.id };
       }
     }
+  }
+
+  if (hasLogoTerms) {
+    const logoErr = validateLogoDesignAnswers(values as Record<string, unknown>);
+    if (logoErr) return { valid: false, message: logoErr };
+  }
+  if (hasViTerms) {
+    const viErr = validateVisualIdentityAnswers(values as Record<string, unknown>);
+    if (viErr) return { valid: false, message: viErr };
   }
 
   return { valid: true };

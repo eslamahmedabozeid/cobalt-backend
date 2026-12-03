@@ -12,6 +12,7 @@ export const RESOURCES = [
   { key: 'homepage', label: 'أقسام الرئيسية', group: 'المحتوى والتسويق' },
   { key: 'hero-slides', label: 'سلايدر الرئيسية', group: 'المحتوى والتسويق' },
   { key: 'portfolio', label: 'معرض الأعمال', group: 'المحتوى والتسويق' },
+  { key: 'works-showcase', label: 'معرض الأعمال (سلايدر)', group: 'المحتوى والتسويق' },
   { key: 'testimonials', label: 'آراء العملاء', group: 'المحتوى والتسويق' },
   { key: 'faqs', label: 'الأسئلة الشائعة', group: 'المحتوى والتسويق' },
   { key: 'media', label: 'مكتبة الوسائط', group: 'المحتوى والتسويق' },

@@ -8,7 +8,22 @@ import {
   parseBusinessCardsPricingConfig,
   BUSINESS_CARDS_SERVICE_ID,
 } from '../services/businessCardsPricing';
+import {
+  PRINT_DESIGN_SERVICE_ID,
+  parsePrintDesignPricingConfig,
+} from '../services/printDesignPricing';
+import {
+  LOGO_DESIGN_SERVICE_ID,
+  parseLogoDesignPricingConfig,
+} from '../services/logoDesignPricing';
+import {
+  VISUAL_IDENTITY_SERVICE_ID,
+  parseVisualIdentityPricingConfig,
+} from '../services/visualIdentityPricing';
 import { orderFileUpload } from '../lib/orderFiles';
+import { estimateExpressDelivery, getExpressMeta } from '../services/expressEstimate';
+import type { ExpressServiceId, ExpressTier } from '../services/expressDeliveryPricing';
+import { resolveGeo } from '../lib/geo';
 
 const router = Router();
 
@@ -64,9 +79,15 @@ router.get('/services', async (_req, res) => {
           ? parsePricingConfig(parseJsonField(s.pricingConfigJson, null))
           : s.id === BUSINESS_CARDS_SERVICE_ID
             ? parseBusinessCardsPricingConfig(parseJsonField(s.pricingConfigJson, null))
-            : s.pricingConfigJson
-              ? parseJsonField(s.pricingConfigJson, null)
-              : null;
+            : s.id === PRINT_DESIGN_SERVICE_ID
+              ? parsePrintDesignPricingConfig(parseJsonField(s.pricingConfigJson, null))
+              : s.id === LOGO_DESIGN_SERVICE_ID
+                ? parseLogoDesignPricingConfig(parseJsonField(s.pricingConfigJson, null))
+                : s.id === VISUAL_IDENTITY_SERVICE_ID
+                  ? parseVisualIdentityPricingConfig(parseJsonField(s.pricingConfigJson, null))
+                  : s.pricingConfigJson
+                    ? parseJsonField(s.pricingConfigJson, null)
+                    : null;
       return {
         ...s,
         pricingConfigJson: undefined,
@@ -95,9 +116,15 @@ router.get('/services/:slug', async (req, res) => {
       ? parsePricingConfig(parseJsonField(service.pricingConfigJson, null))
       : service.id === BUSINESS_CARDS_SERVICE_ID
         ? parseBusinessCardsPricingConfig(parseJsonField(service.pricingConfigJson, null))
-        : service.pricingConfigJson
-          ? parseJsonField(service.pricingConfigJson, null)
-          : null;
+        : service.id === PRINT_DESIGN_SERVICE_ID
+          ? parsePrintDesignPricingConfig(parseJsonField(service.pricingConfigJson, null))
+          : service.id === LOGO_DESIGN_SERVICE_ID
+            ? parseLogoDesignPricingConfig(parseJsonField(service.pricingConfigJson, null))
+            : service.id === VISUAL_IDENTITY_SERVICE_ID
+              ? parseVisualIdentityPricingConfig(parseJsonField(service.pricingConfigJson, null))
+              : service.pricingConfigJson
+                ? parseJsonField(service.pricingConfigJson, null)
+                : null;
   return ok(res, {
     ...service,
     pricingConfigJson: undefined,
@@ -121,6 +148,62 @@ router.get('/calculator', async (_req, res) => {
   const calc = await prisma.calculatorConfig.findUnique({ where: { id: 'default' } });
   if (!calc) return fail(res, 'Calculator config missing', 404);
   return ok(res, calc);
+});
+
+router.get('/express', async (_req, res) => {
+  try {
+    const meta = await getExpressMeta();
+    return ok(res, meta);
+  } catch (e) {
+    return fail(res, e instanceof Error ? e.message : 'Express meta failed', 500);
+  }
+});
+
+router.post('/express/estimate', async (req, res) => {
+  try {
+    const body = req.body || {};
+    const serviceId = String(body.serviceId || '') as ExpressServiceId;
+    const tier = String(body.tier || 'normal') as ExpressTier;
+    const allowed: ExpressServiceId[] = [
+      'company-profile',
+      'logo-design',
+      'visual-identity',
+      'business-cards',
+      'print-design',
+    ];
+    if (!allowed.includes(serviceId)) {
+      return fail(res, 'خدمة غير مدعومة في حاسبة التسليم المستعجل', 400, undefined, 'INVALID_SERVICE');
+    }
+    if (!['normal', 'fast', 'very_fast'].includes(tier)) {
+      return fail(res, 'خيار تسليم غير صالح', 400, undefined, 'INVALID_TIER');
+    }
+    if (
+      (serviceId === 'logo-design' || serviceId === 'visual-identity') &&
+      tier === 'very_fast'
+    ) {
+      return fail(
+        res,
+        'تتوفر لهذه الخدمة خيارات التسليم العادي والسريع فقط.',
+        400,
+        undefined,
+        'NO_VERY_FAST_LOGO_IDENTITY'
+      );
+    }
+    const result = await estimateExpressDelivery({
+      serviceId,
+      tier,
+      pageTier: body.pageTier,
+      logoPackageId: body.logoPackageId,
+      logoStatus: body.logoStatus,
+      viAddonCount: body.viAddonCount,
+      viExpandedGuide: Boolean(body.viExpandedGuide),
+      printType: body.printType,
+      printContentWork: Boolean(body.printContentWork),
+    });
+    return ok(res, result);
+  } catch (e) {
+    return fail(res, e instanceof Error ? e.message : 'Express estimate failed', 400);
+  }
 });
 
 router.get('/coupons/validate', async (req, res) => {
@@ -159,6 +242,14 @@ router.get('/portfolio', async (_req, res) => {
   );
 });
 
+router.get('/works-showcase', async (_req, res) => {
+  const items = await prisma.workShowcaseItem.findMany({
+    where: { active: true },
+    orderBy: { sortOrder: 'asc' },
+  });
+  return ok(res, items);
+});
+
 router.get('/testimonials', async (_req, res) => {
   const items = await prisma.testimonial.findMany({
     where: { active: true },
@@ -190,6 +281,12 @@ router.get('/currencies', async (_req, res) => {
     orderBy: { code: 'asc' },
   });
   return ok(res, currencies);
+});
+
+/** Visitor country → default currency (EG → EGP, else SAR) + locale flags. */
+router.get('/geo', async (req, res) => {
+  const geo = await resolveGeo(req);
+  return ok(res, geo);
 });
 
 router.post('/pricing/estimate', async (req, res) => {

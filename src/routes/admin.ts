@@ -316,6 +316,10 @@ router.use('/portfolio', (() => {
   });
   return r;
 })());
+router.use(
+  '/works-showcase',
+  crud('workShowcaseItem', { orderBy: { sortOrder: 'asc' }, resource: 'works-showcase' })
+);
 router.use('/testimonials', crud('testimonial', { orderBy: { sortOrder: 'asc' }, resource: 'testimonials' }));
 router.use('/faqs', crud('faq', { orderBy: { sortOrder: 'asc' }, resource: 'faqs' }));
 router.use('/currencies', crud('currency', { orderBy: { code: 'asc' }, resource: 'currencies' }));

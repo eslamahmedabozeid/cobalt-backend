@@ -4,7 +4,7 @@
  * Money: integer SAR with Math.round half-up for fractional intermediate results.
  */
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.COMPANY_PROFILE_FORM_V11 = exports.WRITE_PATH_REQUIRED_BRIEF_IDS = exports.CONTENT_PREP_WRITE = exports.CONTENT_PREP_REWRITE = exports.CONTENT_PREP_READY = exports.DEFAULT_COMPANY_PROFILE_PRICING = exports.PRICING_RULE_VERSION = exports.COMPANY_PROFILE_SERVICE_ID = void 0;
+exports.COMPANY_PROFILE_FORM_V11 = exports.OPTIONAL_BRIEF_COLLAPSIBLE_IDS = exports.WRITE_PATH_REQUIRED_BRIEF_IDS = exports.CONTENT_PREP_WRITE = exports.CONTENT_PREP_REWRITE = exports.CONTENT_PREP_READY = exports.DEFAULT_COMPANY_PROFILE_PRICING = exports.PRICING_RULE_VERSION = exports.COMPANY_PROFILE_SERVICE_ID = void 0;
 exports.parsePricingConfig = parsePricingConfig;
 exports.standardBaseForPages = standardBaseForPages;
 exports.getActiveContentPreparation = getActiveContentPreparation;
@@ -111,6 +111,19 @@ exports.WRITE_PATH_REQUIRED_BRIEF_IDS = [
     'profile_goal',
     'target_audience',
 ];
+exports.OPTIONAL_BRIEF_COLLAPSIBLE_IDS = [
+    'company_overview',
+    'offerings',
+    'vision',
+    'mission',
+    'values',
+    'differentiators',
+    'portfolio_summary',
+    'clients_partners',
+    'certifications',
+    'profile_goal',
+    'target_audience',
+];
 function buildContentDeliveryMeta(answers) {
     if (String(answers.content_file_later || '') !== 'yes')
         return null;
@@ -158,7 +171,14 @@ function normalizeCompanyProfileAnswers(answers) {
     delete out.express_fee_sar;
     delete out.express_fee;
     delete out.expressFeeSAR;
-    delete out.__expressQuote;
+    const trustedExpress = out.__expressQuote;
+    const hasApprovedExpress = trustedExpress &&
+        typeof trustedExpress === 'object' &&
+        !Array.isArray(trustedExpress) &&
+        String(trustedExpress.status || '') === 'approved';
+    if (!hasApprovedExpress) {
+        delete out.__expressQuote;
+    }
     if (language === 'both') {
         out.content_preparation_one = '';
         if (String(out.content_preparation_both || '') !== 'ready_one_translate') {
@@ -942,7 +962,7 @@ exports.COMPANY_PROFILE_FORM_V11 = {
                 {
                     id: 'review_ack',
                     type: 'yesno',
-                    label: 'أقرّ بأن المبلغ المعروض «يبدأ من»',
+                    label: 'أقرّ بأن المبلغ المعروض «الاجمالي» وفق الخيارات المحددة',
                     outputKey: 'إقرار أن السعر يبدأ من',
                     required: true,
                 },
